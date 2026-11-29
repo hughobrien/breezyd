@@ -11,6 +11,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -381,6 +382,21 @@ func TestInfoDetails_ActiveFault(t *testing.T) {
 	}
 }
 
+var (
+	htmlSpace      = regexp.MustCompile(`\s+`)
+	htmlTagEdge    = regexp.MustCompile(`\s*([<>])\s*`)
+	htmlSelfClosed = strings.NewReplacer("/>", ">")
+)
+
+// normalizeHTML reduces markup to what a formatter cannot change: runs of
+// whitespace become one space, whitespace beside a tag delimiter is dropped,
+// and "<br/>" equals "<br>". Attribute values and text are untouched.
+func normalizeHTML(s string) string {
+	s = htmlSpace.ReplaceAllString(s, " ")
+	s = htmlTagEdge.ReplaceAllString(s, "$1")
+	return strings.TrimSpace(htmlSelfClosed.Replace(s))
+}
+
 // TestDeviceCardGolden is a tripwire for unintended large-shape changes
 // to DeviceCard's outer HTML — block ordering, conditional block
 // presence, page-level attribute drift. Per-feature contracts
@@ -396,7 +412,13 @@ func TestInfoDetails_ActiveFault(t *testing.T) {
 // TestRenderUnreachableCard's structural walk; no golden adds value
 // over that.
 //
-// Update with `go test ./cmd/breezyd/ui/templates -run TestDeviceCardGolden -update`.
+// The goldens are stored formatted (biome, so a change reads as a diff and the
+// lint covers them), and both sides are compared through normalizeHTML, which
+// ignores whitespace around tags: markup, attributes and text must match, the
+// layout of the file need not. Update with
+//
+//	nix develop -c sh -c 'go test ./cmd/breezyd/ui/templates -run TestDeviceCardGolden -update &&
+//	  biome format --write cmd/breezyd/ui/templates/testdata/golden_*.html'
 func TestDeviceCardGolden(t *testing.T) {
 	cases := []string{"snapshot_healthy", "snapshot_stale"}
 	for _, name := range cases {
@@ -418,7 +440,7 @@ func TestDeviceCardGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if string(want) != got {
+			if normalizeHTML(string(want)) != normalizeHTML(got) {
 				t.Errorf("golden mismatch for %s\n--- got ---\n%s\n--- want ---\n%s", name, got, string(want))
 			}
 		})

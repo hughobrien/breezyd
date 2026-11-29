@@ -244,9 +244,6 @@
         "docs/superpowers"
         "cmd/breezyd/ui/vendor/README.md"
         "CHANGELOG.md" # history: it names the justfile it replaced
-        # written by go test -update (TestDeviceCardGolden); formatting them would break the comparison
-        "cmd/breezyd/ui/templates/testdata/golden_healthy.html"
-        "cmd/breezyd/ui/templates/testdata/golden_stale.html"
       ];
       packages =
         p:
