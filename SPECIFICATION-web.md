@@ -499,7 +499,7 @@ Each block is its own SSE-patchable unit. The push pipeline (`buildPushEvent`) r
 
 The repo follows the standard templ pipeline: `.templ` source files compile to `_templ.go` siblings via `templ generate` (`nix develop -c templ generate`). Never edit `*_templ.go` files directly — the next codegen overwrites the changes.
 
-Render-pipeline contracts are pinned by `cmd/breezyd/ui/templates/render_test.go` against goldens in `testdata/`. `cycle test-slow` and CI verify the committed `_templ.go` files match what regeneration would produce; CI fails if they drift.
+Render-pipeline contracts are pinned by `cmd/breezyd/ui/templates/render_test.go` against goldens in `testdata/`. The gate (`cycle test-all`, and CI) verifies the committed `_templ.go` files match what regeneration would produce (the `templ-drift` check); CI fails if they drift.
 
 ## Initial connection sequence
 

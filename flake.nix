@@ -13,16 +13,7 @@
       nixpkgs,
     }:
     let
-      # Inlined replacement for flake-utils.lib.eachDefaultSystem. Builds the
-      # per-system attrset once (so pkgs / breezyd-pkg evaluate once per
-      # system), then transposes via genAttrs so the flake exports the
-      # standard `packages.<system>.*`, `apps.<system>.*`, etc. shape.
-      systems = [
-        "x86_64-linux"
-        "aarch64-linux"
-        "aarch64-darwin"
-      ];
-      forEachSystem = nixpkgs.lib.genAttrs systems;
+      forEachSystem = nixpkgs.lib.genAttrs ci.lib.systems;
 
       # nixpkgs lags templ; keep this in step with the templ version in go.mod
       # (the *_templ.go files and the drift check use it). Drop when nixpkgs catches up.
@@ -43,222 +34,123 @@
             });
       };
 
-      perSystem = forEachSystem (
+      # One nixpkgs (with templOverlay) per system, shared by every output.
+      pkgsBySystem = forEachSystem (
         system:
-        let
-          pkgs = import nixpkgs {
-            inherit system;
-            overlays = [ templOverlay ];
-          };
-          ciLib = ci.lib.forSystem system;
-
-          version = nixpkgs.lib.fileContents ./VERSION;
-          commitOrDirty = self.rev or "dirty";
-
-          breezyd-pkg = pkgs.buildGo127Module {
-            pname = "breezyd";
-            inherit version;
-            src = ./.;
-            vendorHash = "sha256-9KfLMoVu6VGAgOprQuvlr+RS1TxovrlrC745JPfo4w4=";
-            subPackages = [
-              "cmd/breezyd"
-              "cmd/breezy"
-            ];
-            # Reproducible: omit `-X main.date=…` so two builds of the same
-            # commit produce identical binaries.
-            ldflags = [
-              "-s"
-              "-w"
-              "-X main.version=${version}"
-              "-X main.commit=${commitOrDirty}"
-            ];
-            # This is a network-protocol package — its tests don't need
-            # network access, but the integration tests need a real device
-            # behind a build tag. Run only the default test set.
-            doCheck = true;
-            # The daemon tests resolve a state dir from HOME/XDG_STATE_HOME; the
-            # nix sandbox sets HOME=/homeless-shelter (unwritable).
-            preCheck = ''
-              export HOME="$TMPDIR"
-            '';
-            meta = with pkgs.lib; {
-              description = "Go library, daemon, and CLI for Vents Twinfresh Breezy ERVs";
-              homepage = "https://forgejo.wg/hughobrien/breezyd";
-              license = licenses.gpl3Plus;
-              platforms = platforms.unix;
-              mainProgram = "breezyd";
-            };
-          };
-
-          lintCheck = ciLib.lint {
-            inherit self;
-            ruff = [ "tools" ];
-            biome = ciLib.filesIn ./. "tests/ui" ".ts" ++ [ "tests/ui/package.json" ];
-            markdownExclude = [
-              "docs/superpowers"
-              "cmd/breezyd/ui/vendor/README.md"
-            ];
-          };
-
-          goGateCheck = breezyd-pkg.overrideAttrs (old: {
-            pname = "breezyd-go-gate";
-            nativeBuildInputs =
-              (old.nativeBuildInputs or [ ])
-              ++ (with pkgs; [
-                clang
-                golangci-lint
-                templ
-              ]);
-            doCheck = true;
-            checkPhase = ''
-              runHook preCheck
-              export HOME="$TMPDIR"
-              go vet ./...
-              drift=$(gofmt -l . | grep -v '^vendor/' || true)
-              [ -z "$drift" ] || { echo "gofmt drift: $drift"; exit 1; }
-              go test ./...
-              CGO_ENABLED=1 CC=clang go test -race ./...
-              ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-                CGO_ENABLED=1 CC=clang go test -asan ./...
-                CGO_ENABLED=1 CC=clang go test -msan ./...
-              ''}
-              golangci-lint run ./...
-              go test -tags breezyd_test_admin ./cmd/breezyd/ -run TestAdmin
-              cp -a cmd/breezyd/ui/templates "$TMPDIR/templ-before"
-              templ generate
-              diff -rq "$TMPDIR/templ-before" cmd/breezyd/ui/templates || { echo "templ drift; run 'nix develop -c templ generate'"; exit 1; }
-              runHook postCheck
-            '';
-          });
-
-          # Playwright dashboard suite (tests/ui), hermetic in the nix sandbox.
-          #
-          # VERSION PIN: tests/ui/package.json pins @playwright/test to EXACTLY the
-          # version of nixpkgs' playwright-driver (the browsers below), because
-          # Playwright refuses a browser build it was not released with. nixpkgs
-          # (flake.lock) pins playwright-driver; package.json + pnpm-lock.yaml pin
-          # the npm side. The assert below fails evaluation when they drift:
-          # bump package.json to the new version, regenerate pnpm-lock.yaml and
-          # refresh the pnpmDeps hash below.
-          uiCheck =
-            let
-              uiPkg = builtins.fromJSON (builtins.readFile ./tests/ui/package.json);
-              pwVersion = pkgs.playwright-driver.version;
-              # Test-admin build of the daemon (adds the /test/... mutation surface).
-              breezyd-test = breezyd-pkg.overrideAttrs (_: {
-                pname = "breezyd-test-admin";
-                tags = [ "breezyd_test_admin" ];
-                subPackages = [ "cmd/breezyd" ];
-                doCheck = false;
-              });
-              uiSrc = ./tests/ui;
-            in
-            assert pkgs.lib.assertMsg (uiPkg.devDependencies."@playwright/test" == pwVersion)
-              "tests/ui/package.json pins @playwright/test ${
-                uiPkg.devDependencies."@playwright/test"
-              } but nixpkgs playwright-driver is ${pwVersion}; pin them to the same version (see flake.nix uiCheck)";
-            pkgs.stdenv.mkDerivation {
-              pname = "breezyd-ui-tests";
-              version = "0";
-              src = uiSrc;
-              nativeBuildInputs = with pkgs; [
-                nodejs
-                pnpm_10
-                pnpmConfigHook
-              ];
-              # Fixed-output fetch of the pnpm store from pnpm-lock.yaml.
-              pnpmDeps = pkgs.fetchPnpmDeps {
-                pname = "breezyd-ui-tests";
-                version = "0";
-                src = uiSrc;
-                pnpm = pkgs.pnpm_10;
-                fetcherVersion = 3;
-                hash = "sha256-/OcZoeid9aVFxeoYgUynHKh8NC0yxBB5tDZ4IFQAE1g=";
-              };
-              env = {
-                PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";
-                PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
-                # Without a fontconfig + a font, Chromium lays text out at zero size
-                # and the sandbox sees every heading/summary as "hidden".
-                FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
-                BREEZYD_BIN = "${breezyd-test}/bin/breezyd";
-                BREEZYD_SEED = "${./pkg/breezy/fakedevice/snapshot_148.json}";
-                CI = "1";
-              };
-              dontBuild = true;
-              doCheck = true;
-              checkPhase = ''
-                runHook preCheck
-                export HOME="$TMPDIR"
-                pnpm exec playwright test
-                runHook postCheck
-              '';
-              installPhase = ''
-                mkdir -p "$out"
-              '';
-            };
-        in
-        {
-          packages = {
-            default = breezyd-pkg;
-            breezyd = breezyd-pkg;
-            breezy = breezyd-pkg; # same derivation produces both binaries
-          };
-
-          apps = {
-            default = {
-              type = "app";
-              program = "${breezyd-pkg}/bin/breezyd";
-              meta = {
-                description = "Run the breezyd daemon";
-                mainProgram = "breezyd";
-              };
-            };
-            breezyd = {
-              type = "app";
-              program = "${breezyd-pkg}/bin/breezyd";
-              meta = {
-                description = "Run the breezyd daemon";
-                mainProgram = "breezyd";
-              };
-            };
-            breezy = {
-              type = "app";
-              program = "${breezyd-pkg}/bin/breezy";
-              meta = {
-                description = "Run the breezy CLI";
-                mainProgram = "breezy";
-              };
-            };
-          };
-
-          devShells.default = pkgs.mkShell {
-            packages =
-              (
-                with pkgs;
-                [
-                  go_1_27
-                  gopls
-                  gotools
-                  go-tools
-                  golangci-lint
-                  templ
-                  nodejs
-                  pnpm_10
-                ]
-                ++ lib.optionals stdenv.hostPlatform.isLinux [ clang ]
-              )
-              ++ ciLib.devShellPackages;
-            env = ciLib.devShellEnv // {
-              GOTOOLCHAIN = "local";
-            };
-          };
-
-          inherit lintCheck goGateCheck uiCheck;
-
-          formatter = pkgs.nixfmt;
+        import nixpkgs {
+          inherit system;
+          overlays = [ templOverlay ];
         }
       );
+      pkgsFor = system: pkgsBySystem.${system};
+
+      version = nixpkgs.lib.fileContents ./VERSION;
+      commitOrDirty = self.rev or "dirty";
+
+      breezydFor =
+        pkgs:
+        pkgs.buildGo127Module {
+          pname = "breezyd";
+          inherit version;
+          src = ./.;
+          vendorHash = "sha256-9KfLMoVu6VGAgOprQuvlr+RS1TxovrlrC745JPfo4w4=";
+          subPackages = [
+            "cmd/breezyd"
+            "cmd/breezy"
+          ];
+          # Reproducible: omit `-X main.date=…` so two builds of the same
+          # commit produce identical binaries.
+          ldflags = [
+            "-s"
+            "-w"
+            "-X main.version=${version}"
+            "-X main.commit=${commitOrDirty}"
+          ];
+          # This is a network-protocol package — its tests don't need
+          # network access, but the integration tests need a real device
+          # behind a build tag. Run only the default test set.
+          doCheck = true;
+          # The daemon tests resolve a state dir from HOME/XDG_STATE_HOME; the
+          # nix sandbox sets HOME=/homeless-shelter (unwritable).
+          preCheck = ''
+            export HOME="$TMPDIR"
+          '';
+          meta = with pkgs.lib; {
+            description = "Go library, daemon, and CLI for Vents Twinfresh Breezy ERVs";
+            homepage = "https://forgejo.wg/hughobrien/breezyd";
+            license = licenses.gpl3Plus;
+            platforms = platforms.unix;
+            mainProgram = "breezyd";
+          };
+        };
+
+      # Playwright dashboard suite (tests/ui), hermetic in the nix sandbox.
+      #
+      # VERSION PIN: tests/ui/package.json pins @playwright/test to EXACTLY the
+      # version of nixpkgs' playwright-driver (the browsers below), because
+      # Playwright refuses a browser build it was not released with. nixpkgs
+      # (flake.lock) pins playwright-driver; package.json + pnpm-lock.yaml pin
+      # the npm side. The assert below fails evaluation when they drift:
+      # bump package.json to the new version, regenerate pnpm-lock.yaml and
+      # refresh the pnpmDeps hash below.
+      uiCheckFor =
+        pkgs:
+        let
+          uiPkg = builtins.fromJSON (builtins.readFile ./tests/ui/package.json);
+          pwVersion = pkgs.playwright-driver.version;
+          # Test-admin build of the daemon (adds the /test/... mutation surface).
+          breezyd-test = (breezydFor pkgs).overrideAttrs (_: {
+            pname = "breezyd-test-admin";
+            tags = [ "breezyd_test_admin" ];
+            subPackages = [ "cmd/breezyd" ];
+            doCheck = false;
+          });
+          uiSrc = ./tests/ui;
+        in
+        assert pkgs.lib.assertMsg (uiPkg.devDependencies."@playwright/test" == pwVersion)
+          "tests/ui/package.json pins @playwright/test ${
+            uiPkg.devDependencies."@playwright/test"
+          } but nixpkgs playwright-driver is ${pwVersion}; pin them to the same version (see flake.nix uiCheckFor)";
+        pkgs.stdenv.mkDerivation {
+          pname = "breezyd-ui-tests";
+          version = "0";
+          src = uiSrc;
+          nativeBuildInputs = with pkgs; [
+            nodejs
+            pnpm_10
+            pnpmConfigHook
+          ];
+          # Fixed-output fetch of the pnpm store from pnpm-lock.yaml.
+          pnpmDeps = pkgs.fetchPnpmDeps {
+            pname = "breezyd-ui-tests";
+            version = "0";
+            src = uiSrc;
+            pnpm = pkgs.pnpm_10;
+            fetcherVersion = 3;
+            hash = "sha256-/OcZoeid9aVFxeoYgUynHKh8NC0yxBB5tDZ4IFQAE1g=";
+          };
+          env = {
+            PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";
+            PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
+            # Without a fontconfig + a font, Chromium lays text out at zero size
+            # and the sandbox sees every heading/summary as "hidden".
+            FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+            BREEZYD_BIN = "${breezyd-test}/bin/breezyd";
+            BREEZYD_SEED = "${./pkg/breezy/fakedevice/snapshot_148.json}";
+            CI = "1";
+          };
+          dontBuild = true;
+          doCheck = true;
+          checkPhase = ''
+            runHook preCheck
+            export HOME="$TMPDIR"
+            pnpm exec playwright test
+            runHook postCheck
+          '';
+          installPhase = ''
+            mkdir -p "$out"
+          '';
+        };
 
       moduleSystem =
         extra:
@@ -346,34 +238,140 @@
           services.breezyd.package = lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.default;
         };
     in
-    {
-      nixosModules = {
-        default = defaultModule;
-        breezyd = defaultModule;
+    ci.lib.repo {
+      inherit self;
+      lintArgs = {
+        ruff = [ "tools" ];
+        biome = ci.lib.filesIn ./. "tests/ui" ".ts" ++ [ "tests/ui/package.json" ];
+        markdownExclude = [
+          "docs/superpowers"
+          "cmd/breezyd/ui/vendor/README.md"
+        ];
       };
-
-      packages = forEachSystem (system: perSystem.${system}.packages);
-      apps = forEachSystem (system: perSystem.${system}.apps);
-      checks = forEachSystem (
-        system:
+      packages =
+        p:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
+          pkgs = pkgsFor p.stdenv.hostPlatform.system;
+        in
+        with pkgs;
+        [
+          go_1_27
+          gopls
+          gotools
+          go-tools
+          golangci-lint
+          templ
+          nodejs
+          pnpm_10
+        ]
+        # On aarch64-darwin pkgs.clang shadows Xcode's clang and breaks cgo linking.
+        ++ lib.optionals stdenv.hostPlatform.isLinux [ clang ];
+      env.GOTOOLCHAIN = "local";
+      checks =
+        p:
+        let
+          pkgs = pkgsFor p.stdenv.hostPlatform.system;
+          inBuildOf = breezydFor pkgs;
         in
         {
-          gate = pkgs.symlinkJoin {
-            name = "gate";
-            paths = [
-              perSystem.${system}.lintCheck
-              perSystem.${system}.goGateCheck
-              perSystem.${system}.uiCheck
-            ]
-            ++ nixpkgs.lib.optional (system == "x86_64-linux") moduleCheckPkg;
+          gofmt = {
+            command = ''
+              drift=$(gofmt -l . | grep -v '^vendor/' || true)
+              [ -z "$drift" ] || { echo "gofmt drift: $drift"; exit 1; }
+            '';
+            quick = true;
           };
-        }
-      );
-      devShells = forEachSystem (system: {
-        inherit (perSystem.${system}.devShells) default;
-      });
-      formatter = forEachSystem (system: perSystem.${system}.formatter);
+          vet = {
+            command = "go vet ./...";
+            quick = true;
+            inherit inBuildOf;
+          };
+          test = {
+            command = "go test ./...";
+            inherit inBuildOf;
+          };
+          # The race detector needs pkgs.clang, which the build only has on Linux (see packages).
+          race = {
+            command = "CGO_ENABLED=1 CC=clang go test -race ./...";
+            linuxOnly = true;
+            inherit inBuildOf;
+          };
+          # Go supports -asan and -msan only on Linux.
+          asan = {
+            command = "CGO_ENABLED=1 CC=clang go test -asan ./...";
+            linuxOnly = true;
+            inherit inBuildOf;
+          };
+          msan = {
+            command = "CGO_ENABLED=1 CC=clang go test -msan ./...";
+            linuxOnly = true;
+            inherit inBuildOf;
+          };
+          test-admin = {
+            command = "go test -tags breezyd_test_admin ./cmd/breezyd/ -run TestAdmin";
+            inherit inBuildOf;
+          };
+          golangci-lint = {
+            command = "golangci-lint run ./...";
+            inherit inBuildOf;
+          };
+          templ-drift = {
+            command = ''
+              cp -a cmd/breezyd/ui/templates "$TMPDIR/templ-before"
+              templ generate
+              diff -rq "$TMPDIR/templ-before" cmd/breezyd/ui/templates || { echo "templ drift; run 'nix develop -c templ generate'"; exit 1; }
+            '';
+            inherit inBuildOf;
+          };
+          ui = uiCheckFor pkgs;
+          # The module check evaluates an x86_64-linux NixOS system and builds its unit file.
+          module = {
+            drv = moduleCheckPkg;
+            linuxOnly = true;
+          };
+        };
+      outputs = {
+        nixosModules = {
+          default = defaultModule;
+          breezyd = defaultModule;
+        };
+        packages = forEachSystem (
+          system:
+          let
+            breezyd-pkg = breezydFor (pkgsFor system);
+          in
+          {
+            default = breezyd-pkg;
+            breezyd = breezyd-pkg;
+            breezy = breezyd-pkg; # same derivation produces both binaries
+          }
+        );
+        apps = forEachSystem (
+          system:
+          let
+            breezyd-pkg = self.packages.${system}.default;
+            daemon = {
+              type = "app";
+              program = "${breezyd-pkg}/bin/breezyd";
+              meta = {
+                description = "Run the breezyd daemon";
+                mainProgram = "breezyd";
+              };
+            };
+          in
+          {
+            default = daemon;
+            breezyd = daemon;
+            breezy = {
+              type = "app";
+              program = "${breezyd-pkg}/bin/breezy";
+              meta = {
+                description = "Run the breezy CLI";
+                mainProgram = "breezy";
+              };
+            };
+          }
+        );
+      };
     };
 }
