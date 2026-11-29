@@ -1,52 +1,72 @@
 :root {
-  --bg:               #f6f6f6;
-  --bg-card:          #fff;
-  --bg-button:        #fafafa;
-  --bg-elevated:      #f5f5f5;
-  --bg-hover:         #eee;
-  --bg-error:         #fee;
-  --fg:               #111;
-  --fg-weak:         #666;
-  --fg-faint:        #888;
-  --fg-strong:     #444;
-  --fg-medium:         #555;
-  --fg-heading:       #333;
-  --border:           #eee;
-  --border-card:      #ccc;
-  --border-elevated:  #ddd;
-  --border-input:     #aaa;
-  --border-hover:     #888;
-  --border-error:     #c66;
-  --error:            #c00;
-  --error-text:       #800;
-  --warn:             #b07000;
-  --success:          #383;
-  --accent:           #276;
-  --accent-text:      #fff;
-  --accent-border:    #154;
-  --heater-active:    #b22;
-  --heater-border:    #800;
-  --focus:            #36c;
-  --shadow:           rgba(0, 0, 0, 0.25);
+  --bg: #f6f6f6;
+  --bg-card: #fff;
+  --bg-button: #fafafa;
+  --bg-elevated: #f5f5f5;
+  --bg-hover: #eee;
+  --bg-error: #fee;
+  --fg: #111;
+  --fg-weak: #666;
+  --fg-faint: #888;
+  --fg-strong: #444;
+  --fg-medium: #555;
+  --fg-heading: #333;
+  --border: #eee;
+  --border-card: #ccc;
+  --border-elevated: #ddd;
+  --border-input: #aaa;
+  --border-hover: #888;
+  --border-error: #c66;
+  --error: #c00;
+  --error-text: #800;
+  --warn: #b07000;
+  --success: #383;
+  --accent: #276;
+  --accent-text: #fff;
+  --accent-border: #154;
+  --heater-active: #b22;
+  --heater-border: #800;
+  --focus: #36c;
+  --shadow: rgba(0, 0, 0, 0.25);
   --slider-snap-zone: rgba(220, 60, 60, 0.35);
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 body {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  margin: 0; padding: 1rem;
-  color: var(--fg); background: var(--bg);
+  margin: 0;
+  padding: 1rem;
+  color: var(--fg);
+  background: var(--bg);
 }
-header { margin-bottom: 1rem; }
-h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+header {
+  margin-bottom: 1rem;
+}
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
 /* Cards capped at 360px (~20% narrower than the previous full-fr layout)
    so wide viewports leave generous breathing space rather than stretching
    each card to filling-the-screen width. minmax(0, …) lets columns shrink
    gracefully on intermediate widths before the 900px single-column flip. */
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 360px)); gap: 1rem; }
-@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 360px));
+  gap: 1rem;
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
 .card {
-  background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 6px;
   padding: 1rem;
   transition: opacity 0.3s;
 }
@@ -54,131 +74,124 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
    Greyscale kills the green power dot, red alerts, heater red, etc., so
    colour signals can't mislead while the underlying data is potentially
    out of date. The .ts.red timestamp still tells the user why. */
-.card.stale { opacity: 0.5; filter: grayscale(1); }
+.card.stale {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
 /* Unreachable card: device is in config but the daemon has no successful
    poll yet. Stronger visual than .stale so users see it as "broken
    config" rather than "temporarily offline". */
-.card.unreachable { opacity: 0.75; }
-.card.unreachable .card-header-row {
-  display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 0.5rem;
+.card.unreachable {
+  opacity: 0.75;
 }
-.card.unreachable .card-header-row > h2 {
-  margin: 0; font-size: 1rem; font-weight: 600;
+.card.unreachable .card-header-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
 }
 .badge-unreachable {
-  font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em;
-  padding: 0.1rem 0.4rem; border-radius: 3px;
-  background: var(--bg-error); color: var(--error-text);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  background: var(--bg-error);
+  color: var(--error-text);
   border: 1px solid var(--border-error);
 }
 .card h2 {
-  margin: 0; font-size: 1rem; font-weight: 600;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
   /* Long device names shouldn't push the on/off indicator off-card. */
   max-width: 65%;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.card .ip { color: var(--fg-weak); font-size: 0.85rem; }
-.ts { font-size: 0.85rem; color: var(--fg-weak); }
-.ts.red { color: var(--error); }
-.power-on { color: var(--success); }
-.power-off { color: var(--error); }
-.row { display: flex; justify-content: space-between; padding: 0.1rem 0; align-items: baseline; }
+.card .ip {
+  color: var(--fg-weak);
+  font-size: 0.85rem;
+}
+.ts {
+  font-size: 0.85rem;
+  color: var(--fg-weak);
+}
+.ts.red {
+  color: var(--error);
+}
+.power-on {
+  color: var(--success);
+}
+.power-off {
+  color: var(--error);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.1rem 0;
+  align-items: baseline;
+}
 /* .k matches the Sensors block's small grey labels so the expanded
    Device Info reads as one consistent body. */
-.k { color: var(--fg-weak); font-size: 0.7rem; }
+.k {
+  color: var(--fg-weak);
+  font-size: 0.7rem;
+}
 /* Match the value font to the key font inside Device Info so both
    sides of each row read at the same scale. */
-.device-info .row > span { font-size: 0.7rem; }
+.device-info .row > span {
+  font-size: 0.7rem;
+}
 /* Small action button that lives inside a device-info .row (reset filter / reset faults). */
 .btn-inline {
-  font-size: 0.65rem; padding: 0.05rem 0.4rem; margin-left: 0.4rem;
-  border: 1px solid var(--border); border-radius: 3px;
-  background: var(--bg); color: var(--fg-weak); cursor: pointer;
+  font-size: 0.65rem;
+  padding: 0.05rem 0.4rem;
+  margin-left: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--fg-weak);
+  cursor: pointer;
 }
-.btn-inline:hover:not(:disabled) { background: var(--bg-alt); color: var(--fg); }
-.btn-inline:disabled { opacity: 0.5; cursor: not-allowed; }
-.block { margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+.btn-inline:hover:not(:disabled) {
+  background: var(--bg-alt);
+  color: var(--fg);
+}
+.btn-inline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.block {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
 .block h3,
 .block summary {
-  margin: 0 0 0.25rem; font-size: 0.75rem; font-weight: 600;
-  color: var(--fg-heading); text-transform: uppercase; letter-spacing: 0.05em;
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fg-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
-.block summary { cursor: pointer; }
-.block summary::marker { font-size: 0.7em; color: var(--fg-faint); }
-/* Device <details> uses the device name (<h2>) as the summary so
-   clicking the name expands the panel. Layout is a flex row so the
-   name sits on the left and the inline Power button on the right. */
-.device-info > summary {
-  display: flex;
-  align-items: baseline;
-  gap: 1ch;
+.block summary {
   cursor: pointer;
-  list-style: none;
-  margin-bottom: 0.25rem;
 }
-.device-info > summary > .toggle-inline { margin-left: auto; }
-.device-info-wrap {
-    position: relative;
-}
-.device-info > summary {
-    padding-right: 5rem;
-}
-/* When the info panel is open, give the expanded rows breathing room
-   below the summary so the right-aligned value on the first row (e.g.
-   the long IP string) doesn't crowd the absolutely-positioned power
-   button sitting at the top-right of the wrap. */
-.device-info[open] > summary { margin-bottom: 0.75rem; }
-.power-toggle {
-    position: absolute;
-    top: 0;
-    right: 0;
-}
-.device-info > summary::-webkit-details-marker { display: none; }
-.device-info > summary::before {
-  content: "▶";
-  font-size: 0.65em;
+.block summary::marker {
+  font-size: 0.7em;
   color: var(--fg-faint);
-  align-self: center;
 }
-.device-info[open] > summary::before { content: "▼"; }
-.device-info > summary > h2 { margin: 0; flex: 1 1 auto; }
-/* ENERGY and Sensors <details>: same chevron-on-the-left treatment as
-   Device Info, so the marker sits beside the heading instead of stacking
-   under it. Without this, the browser-default marker overlaps the <h3>
-   content. Sensors is expanded by default; alert-active force-expansion
-   is computed in JS, see renderCard. */
-details.energy > summary,
-details.block.schedule > summary,
-details.block.sensors > summary {
-  display: flex;
-  align-items: baseline;
-  gap: 1ch;
-  cursor: pointer;
-  list-style: none;
+.controls h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fg-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
-details.energy > summary::-webkit-details-marker,
-details.block.sensors > summary::-webkit-details-marker { display: none; }
-details.energy > summary::before,
-details.block.sensors > summary::before {
-  content: "▶";
-  font-size: 0.65em;
-  color: var(--fg-faint);
-  align-self: center;
-}
-details.energy[open] > summary::before,
-details.block.sensors[open] > summary::before { content: "▼"; }
-details.energy > summary > h3,
-details.block.sensors > summary > h3 { margin: 0; }
-details.block.schedule > summary {
-  display: flex; align-items: baseline; gap: 1ch; cursor: pointer;
-  list-style: none;
-}
-details.block.schedule > summary::-webkit-details-marker { display: none; }
-details.block.schedule > summary::before {
-  content: "▶"; font-size: 0.65em; color: var(--fg-faint); align-self: center;
-}
-details.block.schedule[open] > summary::before { content: "▼"; }
-details.block.schedule > summary > h3 { margin: 0; }
 /* Theme picker: title bar in the page header. Without these rules the
    default <summary> list-item layout puts the disclosure marker on its
    own line above the block-level <h1>, so the title visually takes two
@@ -195,8 +208,114 @@ details.block.schedule > summary > h3 { margin: 0; }
   list-style: none;
   display: inline-block;
 }
-.theme-picker > summary::-webkit-details-marker { display: none; }
-.theme-picker > summary > h1 { margin: 0; }
+.theme-picker > summary > h1 {
+  margin: 0;
+}
+/* Device <details> uses the device name (<h2>) as the summary so
+   clicking the name expands the panel. Layout is a flex row so the
+   name sits on the left and the inline Power button on the right. */
+.device-info > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  cursor: pointer;
+  list-style: none;
+  margin-bottom: 0.25rem;
+}
+.device-info-wrap {
+  position: relative;
+}
+.device-info > summary {
+  padding-right: 5rem;
+}
+/* ENERGY and Sensors <details>: same chevron-on-the-left treatment as
+   Device Info, so the marker sits beside the heading instead of stacking
+   under it. Without this, the browser-default marker overlaps the <h3>
+   content. Sensors is expanded by default; alert-active force-expansion
+   is computed in JS, see renderCard. */
+details.energy > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  cursor: pointer;
+  list-style: none;
+}
+/* When the info panel is open, give the expanded rows breathing room
+   below the summary so the right-aligned value on the first row (e.g.
+   the long IP string) doesn't crowd the absolutely-positioned power
+   button sitting at the top-right of the wrap. */
+.device-info[open] > summary {
+  margin-bottom: 0.75rem;
+}
+details.block.schedule > summary,
+details.block.sensors > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  cursor: pointer;
+  list-style: none;
+}
+.power-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.theme-picker > summary::-webkit-details-marker,
+.device-info > summary::-webkit-details-marker,
+details.energy > summary::-webkit-details-marker,
+details.block.schedule > summary::-webkit-details-marker,
+details.block.sensors > summary::-webkit-details-marker {
+  display: none;
+}
+.device-info > summary::before,
+details.energy > summary::before {
+  content: "▶";
+  font-size: 0.65em;
+  color: var(--fg-faint);
+  align-self: center;
+}
+.device-info[open] > summary::before {
+  content: "▼";
+}
+/* Datastar's data-show toggles `display: none` directly when the
+   expression is falsy; no extra rule needed for hidden state. */
+
+.block.alert > summary::before,
+.device-info.alert > summary::before {
+  content: "⚠ ";
+  color: var(--error);
+}
+details.block.schedule > summary::before,
+details.block.sensors > summary::before {
+  content: "▶";
+  font-size: 0.65em;
+  color: var(--fg-faint);
+  align-self: center;
+}
+details.energy[open] > summary::before {
+  content: "▼";
+}
+details.block.schedule[open] > summary::before,
+details.block.sensors[open] > summary::before {
+  content: "▼";
+}
+.device-info > summary > h2 {
+  margin: 0;
+  flex: 1 1 auto;
+}
+details.energy > summary > h3 {
+  margin: 0;
+}
+/* Alert: highlights a block heading when its underlying alert flag
+   fires. data-attr:open governs visibility; this is purely visual. */
+.block.alert > summary > h3,
+.device-info.alert > summary > h2 {
+  color: var(--error);
+}
+details.block.schedule > summary > h3,
+details.block.sensors > summary > h3 {
+  margin: 0;
+}
 /* SSE debug rows tucked into the theme-picker popout (closes #191). The
    $debug.* signals are seeded on <body> and updated by document-level
    listeners on every datastar-patch-elements / datastar-signal-patch /
@@ -216,46 +335,109 @@ details.block.schedule > summary > h3 { margin: 0; }
   font-variant-numeric: tabular-nums;
   min-width: 12rem;
 }
-.sse-debug dt { color: var(--fg-weak); margin: 0; }
-.sse-debug dd { margin: 0; text-align: right; }
-.schedule-toolbar {
-  display: flex; gap: 0.5rem; align-items: center;
-  margin: 0.4rem 0; font-size: 0.8rem;
+.sse-debug dt {
+  color: var(--fg-weak);
+  margin: 0;
 }
-.schedule-toolbar .grow { flex: 1 1 auto; }
-.schedule-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.sse-debug dd {
+  margin: 0;
+  text-align: right;
+}
+.schedule-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.4rem 0;
+  font-size: 0.8rem;
+}
+.schedule-toolbar .grow {
+  flex: 1 1 auto;
+}
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
 /* Empty-entries state: the <table>/<thead>/<tbody> are still rendered
    so the new-row SSE patch's tbody selector finds an anchor, but the
    header is hidden so the empty schedule shows just the + add row
    button (visually equivalent to omitting the table entirely). */
-.schedule-table.schedule-table-empty thead { display: none; }
-.schedule-table th, .schedule-table td {
-  padding: 0.2rem 0.3rem; text-align: left; border-bottom: 1px solid var(--border);
+.schedule-table.schedule-table-empty thead {
+  display: none;
 }
-.schedule-table th { color: var(--fg-weak); font-weight: 600; font-size: 0.7rem; text-transform: uppercase; }
+.schedule-table th,
+.schedule-table td {
+  padding: 0.2rem 0.3rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.schedule-table th {
+  color: var(--fg-weak);
+  font-weight: 600;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
 .schedule-table input[type="text"],
 .schedule-table select,
 .schedule-table input[type="number"] {
-  font-family: inherit; font-size: 0.8rem; padding: 0.1rem 0.2rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 0.1rem 0.2rem;
 }
-.schedule-table input.at { width: 7ch; text-align: center; }
-.schedule-table input.pct-disabled { background: var(--bg-hover); color: var(--fg-faint); }
-.schedule-table tr.row-error td { background: var(--bg-error); }
-.schedule-table button.del { font-size: 0.85rem; padding: 0 0.4rem; }
-.warn { color: var(--warn); font-size: 0.85rem; margin-top: 0.4rem; }
+.schedule-table input.at {
+  width: 7ch;
+  text-align: center;
+}
+.schedule-table input.pct-disabled {
+  background: var(--bg-hover);
+  color: var(--fg-faint);
+}
+.schedule-table tr.row-error td {
+  background: var(--bg-error);
+}
+.schedule-table button.del {
+  font-size: 0.85rem;
+  padding: 0 0.4rem;
+}
+.warn {
+  color: var(--warn);
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+}
 .err-banner {
-  background: var(--bg-error); border: 1px solid var(--border-error); padding: 0.75rem;
-  border-radius: 6px; margin-bottom: 1rem; color: var(--error-text);
+  background: var(--bg-error);
+  border: 1px solid var(--border-error);
+  padding: 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+  color: var(--error-text);
 }
-.fw { font-size: 0.75rem; color: var(--fg-faint); margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
-.controls { margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
-.controls h3 {
-  margin: 0 0 0.25rem; font-size: 0.75rem; font-weight: 600;
-  color: var(--fg-heading); text-transform: uppercase; letter-spacing: 0.05em;
+.fw {
+  font-size: 0.75rem;
+  color: var(--fg-faint);
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
 }
-.ctrl { margin: 0.4rem 0; }
-.ctrl-label { color: var(--fg-weak); font-size: 0.75rem; margin-bottom: 0.15rem; display: block; }
-.seg { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.controls {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+.ctrl {
+  margin: 0.4rem 0;
+}
+.ctrl-label {
+  color: var(--fg-weak);
+  font-size: 0.75rem;
+  margin-bottom: 0.15rem;
+  display: block;
+}
+.seg {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
 /* .power-toggle is grouped with .seg button + .toggle so the on-state
    accent (var(--accent), green/teal) reaches it. Pre-PR #215 the power
    button was class="toggle toggle-inline" and matched
@@ -263,10 +445,14 @@ details.block.schedule > summary > h3 { margin: 0; }
    it out of <summary> renamed it to .power-toggle and the styling
    silently dropped, leaving it as a UA-default white button regardless
    of v.Power. */
-.seg button, .toggle, .power-toggle {
-  font-family: inherit; font-size: 0.85rem;
+.seg button,
+.toggle,
+.power-toggle {
+  font-family: inherit;
+  font-size: 0.85rem;
   padding: 0.3rem 0.5rem;
-  border: 1px solid var(--border-input); background: var(--bg-button);
+  border: 1px solid var(--border-input);
+  background: var(--bg-button);
   /* Explicit foreground: native <button> defaults to the user-agent's
      ButtonText system colour, which renders as near-black in some dark-
      mode setups (Chrome on Linux without a color-scheme hint). That
@@ -274,10 +460,16 @@ details.block.schedule > summary > h3 { margin: 0; }
      Anchoring to var(--fg) keeps contrast correct on both themes; the
      active aria-pressed branch below overrides with --accent-text. */
   color: var(--fg);
-  border-radius: 4px; cursor: pointer;
+  border-radius: 4px;
+  cursor: pointer;
 }
-.seg button { flex: 1 1 auto; }
-.toggle    { padding: 0.3rem 0.6rem; width: 100%; }
+.seg button {
+  flex: 1 1 auto;
+}
+.toggle {
+  padding: 0.3rem 0.6rem;
+  width: 100%;
+}
 /* Hover affordance — split by active state. Non-active buttons get a
    subtle background fade; active buttons (aria-pressed="true") keep
    their colour and instead gain a small drop shadow. Without this
@@ -286,7 +478,8 @@ details.block.schedule > summary > h3 { margin: 0; }
 .seg button:hover:not(:disabled):not([aria-pressed="true"]),
 .toggle:hover:not(:disabled):not([aria-pressed="true"]),
 .power-toggle:hover:not(:disabled):not([aria-pressed="true"]) {
-  background: var(--bg-hover); border-color: var(--border-hover);
+  background: var(--bg-hover);
+  border-color: var(--border-hover);
 }
 .seg button[aria-pressed="true"]:hover:not(:disabled),
 .toggle[aria-pressed="true"]:hover:not(:disabled),
@@ -295,21 +488,32 @@ details.block.schedule > summary > h3 { margin: 0; }
 }
 .seg button:focus-visible,
 .toggle:focus-visible,
-.power-toggle:focus-visible  { outline: 2px solid var(--focus); outline-offset: 1px; }
+.power-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
 /* #276 (vs the lighter #4a7) clears WCAG AA contrast against white. */
 .seg button[aria-pressed="true"],
 .toggle[aria-pressed="true"],
-.power-toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent-border); }
+.power-toggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
+}
 /* The Heater toggle reads as "active heat" — use red instead of the
    default green so it's visually distinct from the Power toggle. The
    data-action="heater" attribute is what selects this rule; the heater
    button must carry it for the override to land. */
 .toggle[data-action="heater"][aria-pressed="true"] {
-  background: var(--heater-active); border-color: var(--heater-border);
+  background: var(--heater-active);
+  border-color: var(--heater-border);
 }
 .seg button:disabled,
 .toggle:disabled,
-.power-toggle:disabled       { opacity: 0.5; cursor: not-allowed; }
+.power-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 /* Attention glow: a fellow control was clicked while the device was off.
    attentionIfOff() in controls_block.templ flips $_attention.<name>
    true and schedules a setTimeout to flip it back. data-class:attention
@@ -321,26 +525,44 @@ details.block.schedule > summary > h3 { margin: 0; }
   animation: power-attention 0.6s ease-in-out 2 alternate;
 }
 @keyframes power-attention {
-  from { box-shadow: 0 0 0 0 var(--accent); }
-  to   { box-shadow: 0 0 0 4px var(--accent); }
+  from {
+    box-shadow: 0 0 0 0 var(--accent);
+  }
+  to {
+    box-shadow: 0 0 0 4px var(--accent);
+  }
 }
-.slider-row { display: flex; gap: 0.5rem; align-items: center; }
-.slider-row input[type=range] { flex: 1; }
+.slider-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.slider-row input[type="range"] {
+  flex: 1;
+}
 /* Symmetric spacer on the left so the slider track sits centered in the
    row instead of being pushed left by the right-side .val readout. */
 .slider-row .val-spacer,
-.slider-row .val { min-width: 3rem; }
-.slider-row .val { text-align: right; font-variant-numeric: tabular-nums; }
+.slider-row .val {
+  min-width: 3rem;
+}
+.slider-row .val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 /* Inline editable pct readout that lives next to the manual and preset
    sliders. Borderless and styled to read as plain text (right-aligned,
    tabular-nums); dotted underline on hover signals click-and-type. Pair
    with the literal "%" in .val-suffix so the input itself shows just
    the number. Spinner buttons are hidden — type or use the slider. */
 .val-input {
-  font: inherit; color: inherit;
+  font: inherit;
+  color: inherit;
   background: transparent;
-  border: 1px solid transparent; border-radius: 3px;
-  padding: 0 0.1rem; margin: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 0 0.1rem;
+  margin: 0;
   /* Width is the content box (3 character widths, tabular-nums means
      each digit equals one ch) — the global box-sizing:border-box would
      otherwise eat 0.2rem + 2px out of the 3ch budget and clip the
@@ -367,18 +589,26 @@ details.block.schedule > summary > h3 { margin: 0; }
   outline: none;
   border-color: var(--border-input);
 }
-.val-input:disabled { opacity: 0.5; cursor: not-allowed; }
-.val-suffix { color: inherit; }
+.val-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.val-suffix {
+  color: inherit;
+}
 /* Inline-editable schedule row inputs. Borderless against the row
    background so each field reads as text; dotted underline on hover
    signals click-and-type; thin border on focus shows which field is
    active. Mirrors the .val-input pattern from v2.0.2 but applied to
    time / select / number inputs in the schedule table. */
 .sched-input {
-  font: inherit; color: inherit;
+  font: inherit;
+  color: inherit;
   background: transparent;
-  border: 1px solid transparent; border-radius: 3px;
-  padding: 0 0.2rem; margin: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 0 0.2rem;
+  margin: 0;
 }
 .sched-input:hover:not(:disabled):not(:focus):not([readonly]) {
   cursor: pointer;
@@ -391,10 +621,15 @@ details.block.schedule > summary > h3 { margin: 0; }
   border-color: var(--border-input);
 }
 .sched-input:disabled,
-.sched-input[readonly] { opacity: 0.5; cursor: not-allowed; }
+.sched-input[readonly] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 /* Right-side + button sits on its own row below the table. */
-.schedule-addrow { margin-top: 0.4rem; }
+.schedule-addrow {
+  margin-top: 0.4rem;
+}
 /* Attention glow on the + add row button — fires when the user
    clicks the disabled "enabled" checkbox while there are no rows.
    Mirrors the power-toggle.attention pattern: one out-and-back
@@ -408,34 +643,47 @@ details.block.schedule > summary > h3 { margin: 0; }
    tell supply from exhaust at a glance, and by the fan-slider-row for
    the live rpm readout. 4.5rem fits "5340rpm" without clipping. */
 .slider-row .val-label {
-  min-width: 4.5rem; color: var(--fg-weak); font-size: 0.75rem;
+  min-width: 4.5rem;
+  color: var(--fg-weak);
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 /* Fan-side identifier ("supply" / "exhaust") at the very left of the
    fan-slider-row. 7ch fits the longer word ("exhaust") so the rpm
    column lines up across both rows. */
 .slider-row .fan-side {
-  min-width: 7ch; color: var(--fg-weak); font-size: 0.75rem;
+  min-width: 7ch;
+  color: var(--fg-weak);
+  font-size: 0.75rem;
 }
-.slider-row input[type=range]:disabled { opacity: 0.5; cursor: not-allowed; }
+.slider-row input[type="range"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 /* Editor sliders: tint the 0-10% portion of the track red as a visual
    cue that this range snaps to 0 (off). The native track gets a
    translucent red overlay; sliders elsewhere keep their default look. */
-.slider-row input[type=range][data-action="preset-supply-slider"],
-.slider-row input[type=range][data-action="preset-extract-slider"] {
-  background: linear-gradient(to right,
+.slider-row input[type="range"][data-action="preset-supply-slider"],
+.slider-row input[type="range"][data-action="preset-extract-slider"] {
+  background: linear-gradient(
+    to right,
     var(--slider-snap-zone) 0%,
     var(--slider-snap-zone) 10%,
     transparent 10%,
-    transparent 100%);
+    transparent 100%
+  );
   border-radius: 3px;
 }
 /* Breathing room above the manual slider so it doesn't crowd the
    Mode segmented control directly above it. */
-.fan-slider-row { margin-top: 1rem; }
+.fan-slider-row {
+  margin-top: 1rem;
+}
 /* Same idea for the timer countdown line — it sits directly under the
    night/turbo seg, and without a gap the two visually fuse. */
-.timer-remaining { margin-top: 0.4rem; }
+.timer-remaining {
+  margin-top: 0.4rem;
+}
 /* Duration editor: centred two-input row under the timer-remaining
    line. Toggled by data-show keyed on $durationEditor.<name>. Reuses
    the .val-input width/text-align/tabular-nums rule; this block only
@@ -455,44 +703,53 @@ details.block.schedule > summary > h3 { margin: 0; }
 }
 /* Preset editor: a tight inline panel under the preset buttons. */
 .preset-editor {
-  margin-top: 0.4rem; padding: 0.4rem 0.5rem;
-  background: var(--bg-elevated); border: 1px solid var(--border-elevated); border-radius: 4px;
-  display: flex; flex-direction: column; gap: 0.3rem;
-}
-/* Datastar's data-show toggles `display: none` directly when the
-   expression is falsy; no extra rule needed for hidden state. */
-
-/* Alert: highlights a block heading when its underlying alert flag
-   fires. data-attr:open governs visibility; this is purely visual. */
-.block.alert > summary > h3,
-.device-info.alert > summary > h2 {
-  color: var(--error);
-}
-.block.alert > summary::before,
-.device-info.alert > summary::before {
-  content: "⚠ ";
-  color: var(--error);
+  margin-top: 0.4rem;
+  padding: 0.4rem 0.5rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-elevated);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
 }
 .preset-editor .match-speeds {
-  font-size: 0.75rem; color: var(--fg-strong); display: inline-flex;
-  align-items: center; gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--fg-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 .toast {
-  background: var(--bg-error); border: 1px solid var(--border-error); color: var(--error-text);
-  padding: 0.3rem 0.4rem; border-radius: 4px; font-size: 0.75rem;
+  background: var(--bg-error);
+  border: 1px solid var(--border-error);
+  color: var(--error-text);
+  padding: 0.3rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
   margin-top: 0.25rem;
 }
-.toggle-row { display: flex; gap: 0.5rem; }
-.toggle-cell { flex: 1 1 0; min-width: 0; }
-/* Inline variant of .toggle: ~12ch wide (monospace font, so 12 char
-   widths), sits on the right of the device-name row instead of
-   stretching full-width. */
-.toggle-inline { width: auto; padding: 0.2rem 0.8rem; min-width: 12ch; }
+.toggle-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.toggle-cell {
+  flex: 1 1 0;
+  min-width: 0;
+}
 /* ctrl-pair: two labelled groups side-by-side in one .ctrl row.
    Used by Timer + Heater so they share a row but keep distinct labels. */
-.ctrl-pair { display: flex; gap: 0.75rem; align-items: flex-start; }
-.ctrl-group-timer { flex: 1 1 auto; min-width: 0; }
-.ctrl-group-heater { flex: 0 0 auto; }
+.ctrl-pair {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.ctrl-group-timer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ctrl-group-heater {
+  flex: 0 0 auto;
+}
 /* Schedule summary's "next event: HH:MM" indicator. Right-pinned via
    margin-left:auto in the summary's flex layout; styled as muted body
    text (override the heading defaults the .block summary rule applies
@@ -505,8 +762,12 @@ details.block.schedule > summary > .next-event {
   text-transform: none;
   letter-spacing: normal;
 }
-.alert-fire { color: var(--error); }
-.value-clickable { cursor: pointer; }
+.alert-fire {
+  color: var(--error);
+}
+.value-clickable {
+  cursor: pointer;
+}
 .value-clickable:hover {
   text-decoration: underline;
   text-decoration-style: dotted;
@@ -521,28 +782,49 @@ details.block.schedule > summary > .next-event {
   gap: 0.4rem 0.5rem;
   margin-top: 0.4rem;
 }
-.sensor-grid.energy-grid { grid-template-columns: repeat(3, 1fr); }
+.sensor-grid.energy-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
 .sensor-cell {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.sensor-label { color: var(--fg-weak); font-size: 0.7rem; }
-.thresh-edit { display: inline-flex; align-items: center; gap: 0.25rem; }
+.sensor-label {
+  color: var(--fg-weak);
+  font-size: 0.7rem;
+}
+.thresh-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
 .thresh-input {
-  width: 4.5rem; padding: 0.1rem 0.25rem;
-  font-family: inherit; font-size: 0.85rem;
-  border: 1px solid var(--border-input); border-radius: 3px;
+  width: 4.5rem;
+  padding: 0.1rem 0.25rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  border: 1px solid var(--border-input);
+  border-radius: 3px;
 }
 .thresh-edit button {
-  font-family: inherit; font-size: 0.85rem;
+  font-family: inherit;
+  font-size: 0.85rem;
   padding: 0.05rem 0.4rem;
-  border: 1px solid var(--border-input); background: var(--bg-button);
-  border-radius: 3px; cursor: pointer;
+  border: 1px solid var(--border-input);
+  background: var(--bg-button);
+  border-radius: 3px;
+  cursor: pointer;
 }
-.thresh-edit button:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-hover); }
+.thresh-edit button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--border-hover);
+}
 .thresh-edit button:disabled,
-.thresh-input:disabled { opacity: 0.5; cursor: not-allowed; }
+.thresh-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .thresh-edit-inline {
   display: inline-flex;
   align-items: center;
@@ -566,8 +848,12 @@ details.block.schedule > summary > .next-event {
   cursor: pointer;
   user-select: none;
 }
-.thresh-auto-fan-input { margin: 0; }
-.thresh-auto-fan-input:disabled { cursor: not-allowed; }
+.thresh-auto-fan-input {
+  margin: 0;
+}
+.thresh-auto-fan-input:disabled {
+  cursor: not-allowed;
+}
 .thresh-edit-inline button {
   font-family: inherit;
   font-size: 0.85rem;
@@ -597,68 +883,68 @@ details.block.schedule > summary > .next-event {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg:               #0d0d10;
-    --bg-card:          #1a1a1f;
-    --bg-button:        #22222a;
-    --bg-elevated:      #28282f;
-    --bg-hover:         #33333a;
-    --bg-error:         #3a1a1c;
-    --fg:               #e8e8ea;
-    --fg-weak:          #888892;
-    --fg-faint:         #666670;
-    --fg-strong:        #d0d0d4;
-    --fg-medium:        #a0a0a6;
-    --fg-heading:       #f0f0f2;
-    --border:           #2a2a30;
-    --border-card:      #3a3a40;
-    --border-elevated:  #333338;
-    --border-input:     #4a4a52;
-    --border-hover:     #5a5a64;
-    --border-error:     #aa4444;
-    --error:            #ef4444;
-    --error-text:       #ff8080;
-    --warn:             #f59e0b;
-    --success:          #10b981;
-    --accent:           #4a9b8a;
-    --accent-text:      #0d0d10;
-    --accent-border:    #2d7060;
-    --heater-active:    #dc3030;
-    --heater-border:    #992020;
-    --focus:            #5589ee;
-    --shadow:           rgba(0, 0, 0, 0.55);
-    --slider-snap-zone: rgba(255, 80, 80, 0.40);
+    --bg: #0d0d10;
+    --bg-card: #1a1a1f;
+    --bg-button: #22222a;
+    --bg-elevated: #28282f;
+    --bg-hover: #33333a;
+    --bg-error: #3a1a1c;
+    --fg: #e8e8ea;
+    --fg-weak: #888892;
+    --fg-faint: #666670;
+    --fg-strong: #d0d0d4;
+    --fg-medium: #a0a0a6;
+    --fg-heading: #f0f0f2;
+    --border: #2a2a30;
+    --border-card: #3a3a40;
+    --border-elevated: #333338;
+    --border-input: #4a4a52;
+    --border-hover: #5a5a64;
+    --border-error: #aa4444;
+    --error: #ef4444;
+    --error-text: #ff8080;
+    --warn: #f59e0b;
+    --success: #10b981;
+    --accent: #4a9b8a;
+    --accent-text: #0d0d10;
+    --accent-border: #2d7060;
+    --heater-active: #dc3030;
+    --heater-border: #992020;
+    --focus: #5589ee;
+    --shadow: rgba(0, 0, 0, 0.55);
+    --slider-snap-zone: rgba(255, 80, 80, 0.4);
   }
 }
 
 :root[data-theme="dark"] {
-  --bg:               #0d0d10;
-  --bg-card:          #1a1a1f;
-  --bg-button:        #22222a;
-  --bg-elevated:      #28282f;
-  --bg-hover:         #33333a;
-  --bg-error:         #3a1a1c;
-  --fg:               #e8e8ea;
-  --fg-weak:          #888892;
-  --fg-faint:         #666670;
-  --fg-strong:        #d0d0d4;
-  --fg-medium:        #a0a0a6;
-  --fg-heading:       #f0f0f2;
-  --border:           #2a2a30;
-  --border-card:      #3a3a40;
-  --border-elevated:  #333338;
-  --border-input:     #4a4a52;
-  --border-hover:     #5a5a64;
-  --border-error:     #aa4444;
-  --error:            #ef4444;
-  --error-text:       #ff8080;
-  --warn:             #f59e0b;
-  --success:          #10b981;
-  --accent:           #4a9b8a;
-  --accent-text:      #0d0d10;
-  --accent-border:    #2d7060;
-  --heater-active:    #dc3030;
-  --heater-border:    #992020;
-  --focus:            #5589ee;
-  --shadow:           rgba(0, 0, 0, 0.55);
-  --slider-snap-zone: rgba(255, 80, 80, 0.40);
+  --bg: #0d0d10;
+  --bg-card: #1a1a1f;
+  --bg-button: #22222a;
+  --bg-elevated: #28282f;
+  --bg-hover: #33333a;
+  --bg-error: #3a1a1c;
+  --fg: #e8e8ea;
+  --fg-weak: #888892;
+  --fg-faint: #666670;
+  --fg-strong: #d0d0d4;
+  --fg-medium: #a0a0a6;
+  --fg-heading: #f0f0f2;
+  --border: #2a2a30;
+  --border-card: #3a3a40;
+  --border-elevated: #333338;
+  --border-input: #4a4a52;
+  --border-hover: #5a5a64;
+  --border-error: #aa4444;
+  --error: #ef4444;
+  --error-text: #ff8080;
+  --warn: #f59e0b;
+  --success: #10b981;
+  --accent: #4a9b8a;
+  --accent-text: #0d0d10;
+  --accent-border: #2d7060;
+  --heater-active: #dc3030;
+  --heater-border: #992020;
+  --focus: #5589ee;
+  --shadow: rgba(0, 0, 0, 0.55);
+  --slider-snap-zone: rgba(255, 80, 80, 0.4);
 }
