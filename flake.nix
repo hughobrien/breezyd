@@ -3,7 +3,7 @@
 
   inputs = {
     ci.url = "git+https://forgejo.wg/hughobrien/ci.git?ref=main";
-    nixpkgs.follows = "ci/nixpkgs";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
   outputs =
@@ -239,15 +239,15 @@
         };
     in
     ci.lib.repo {
-      inherit self;
-      lintArgs = {
-        ruff = [ "tools" ];
-        biome = ci.lib.filesIn ./. "tests/ui" ".ts" ++ [ "tests/ui/package.json" ];
-        markdownExclude = [
-          "docs/superpowers"
-          "cmd/breezyd/ui/vendor/README.md"
-        ];
-      };
+      inherit self nixpkgs;
+      lintArgs.exclude = [
+        "docs/superpowers"
+        "cmd/breezyd/ui/vendor/README.md"
+        "CHANGELOG.md" # history: it names the justfile it replaced
+        # written by go test -update (TestDeviceCardGolden); formatting them would break the comparison
+        "cmd/breezyd/ui/templates/testdata/golden_healthy.html"
+        "cmd/breezyd/ui/templates/testdata/golden_stale.html"
+      ];
       packages =
         p:
         let
@@ -274,13 +274,6 @@
           inBuildOf = breezydFor pkgs;
         in
         {
-          gofmt = {
-            command = ''
-              drift=$(gofmt -l . | grep -v '^vendor/' || true)
-              [ -z "$drift" ] || { echo "gofmt drift: $drift"; exit 1; }
-            '';
-            quick = true;
-          };
           vet = {
             command = "go vet ./...";
             quick = true;
