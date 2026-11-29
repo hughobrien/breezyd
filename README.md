@@ -872,9 +872,9 @@ go install github.com/a-h/templ/cmd/templ@v0.3.x
 ```sh
 nix develop -c templ generate            # run templ codegen (needed after .templ edits)
 nix build                                # build ./result/bin/breezyd and ./result/bin/breezy
-cycle test-fast                          # gofmt, go vet, unit tests, ruff, biome
-cycle test-slow                          # race tests, test-admin, golangci-lint, templ drift, nix/md lints
 ```
+
+Tests: `cycle test-fast` while working, `cycle test-all` for everything (defined in `flake.nix`).
 
 ### Project layout
 
@@ -897,11 +897,9 @@ breezyd/
 
 ### Testing
 
-```sh
-cycle test-fast                          # gofmt, go vet, fast unit tests, ruff, biome
-cycle test-slow                          # -race, test-admin, golangci-lint, templ drift, nixfmt, statix, deadnix, rumdl
-nix build .#checks.x86_64-linux.gate     # full CI gate (adds -asan, -msan, NixOS module check, Playwright)
-```
+Tests: `cycle test-fast` while working, `cycle test-all` for everything (defined in `flake.nix`).
+CI builds `checks.x86_64-linux.gate`, which adds the Linux-only checks (`-race`, `-asan`, `-msan`, the NixOS
+module check).
 
 UI tests are end-to-end Playwright specs under `tests/ui/` that spawn a real
 `breezyd` process with `--backend=memory` and `-tags breezyd_test_admin`:

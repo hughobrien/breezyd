@@ -4,11 +4,11 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Build, test, lint
 
-Use `cycle` by default for all development rather than editing `main` directly (see [cycle usage](https://forgejo.wg/hughobrien/cycle/src/branch/main/EXAMPLES.md)); all local workflows run through `cycle` and `nix develop` / `nix build` / `nix run`:
+Use `cycle` by default for all development rather than editing `main` directly (see [cycle usage](https://forgejo.wg/hughobrien/cycle/src/branch/main/EXAMPLES.md)); all local workflows run through `cycle` and `nix develop` / `nix build` / `nix run`.
+
+Tests: `cycle test-fast` while working, `cycle test-all` for everything (defined in `flake.nix`).
 
 ```sh
-cycle test-fast                          # gofmt, go vet, go test, ruff, biome
-cycle test-all                           # full suite (adds go test -race, test-admin, golangci-lint, templ drift, ci-lint)
 nix develop -c templ generate            # templ codegen (writes *_templ.go; required after .templ edits)
 nix build                                # build ./result/bin/{breezyd,breezy}
 nix run .#breezy -- ls                   # run CLI from flake
@@ -20,12 +20,12 @@ nix develop -c go test -tags breezyd_test_admin ./cmd/breezyd/ -run TestAdmin
 
 On Linux, `CGO_ENABLED=1 CC=clang go test -race ./...` (and `-asan` / `-msan`) uses `pkgs.clang` from `nix develop`. On macOS (`aarch64-darwin`), `devShells.default` omits `pkgs.clang` so `CC=clang` uses Xcode's `/usr/bin/clang` (`-asan` and `-msan` are Linux-only in Go and run in CI).
 
-**What CI gates today.** The repo lives on a self-hosted Forgejo. `.forgejo/workflows/ci.yml` delegates to the shared `hughobrien/ci/.forgejo/workflows/ci.yml@main` workflow, which builds `checks.x86_64-linux.gate` on PRs to `main` and pushes to `main`. `gate` combines via `pkgs.symlinkJoin`:
+**What CI gates today.** The repo lives on a self-hosted Forgejo. `.forgejo/workflows/ci.yml` delegates to the shared `hughobrien/ci/.forgejo/workflows/ci.yml@main` workflow, which builds `checks.x86_64-linux.gate` on PRs to `main` and pushes to `main`. The gate (`ci.lib.repo` in `flake.nix`) builds every check below; `gofmt` and `vet` are also quick checks:
 
-- `lintCheck` (`ci.lib.lint`): `repo_lint.py`, `tofu fmt`, `nixfmt --check`, `statix`, `deadnix`, `actionlint`, `rumdl`, `ruff` (`tools/`), and `biome` (`tests/ui/`).
-- `goGateCheck`: `go vet ./...`, `gofmt` drift, `go test ./...`, `go test -race ./...`, `go test -asan ./...`, `go test -msan ./...` (all three `CGO_ENABLED=1 CC=clang`), `golangci-lint run ./...`, `go test -tags breezyd_test_admin ./cmd/breezyd/ -run TestAdmin`, and `templ generate` drift check.
-- `uiCheck`: runs the `tests/ui` Playwright suite hermetically in the Nix sandbox against a nix-built `breezyd -tags breezyd_test_admin` (via `BREEZYD_BIN`/`BREEZYD_SEED`, which `tests/ui/global-setup.ts` honours; unset, it falls back to `go run` for local `pnpm exec playwright test`), with node deps from `fetchPnpmDeps` of `tests/ui/pnpm-lock.yaml` and browsers from nixpkgs `playwright-driver.browsers`.
-- `moduleCheckPkg`: runs the NixOS module evaluation assertions (including the nginx `X-Forwarded-Host` proxy path), so a broken `nix/module.nix` fails CI.
+- The shared lint (`ci-lint`): the repo audit, `tofu fmt`, `nixfmt`, `statix`, `deadnix`, `actionlint`, `rumdl`, `ruff` (`tools/`), and `biome` (`tests/ui/`).
+- Go: `gofmt` drift, `vet`, `test`, `race`, `asan`, `msan` (the last three `CGO_ENABLED=1 CC=clang`, Linux only), `test-admin` (`-tags breezyd_test_admin`), `golangci-lint`, and `templ-drift` (`templ generate` must not change the committed files).
+- `ui`: runs the `tests/ui` Playwright suite hermetically in the Nix sandbox against a nix-built `breezyd -tags breezyd_test_admin` (via `BREEZYD_BIN`/`BREEZYD_SEED`, which `tests/ui/global-setup.ts` honours; unset, it falls back to `go run` for local `pnpm exec playwright test`), with node deps from `fetchPnpmDeps` of `tests/ui/pnpm-lock.yaml` and browsers from nixpkgs `playwright-driver.browsers`.
+- `module` (Linux only): runs the NixOS module evaluation assertions (including the nginx `X-Forwarded-Host` proxy path), so a broken `nix/module.nix` fails CI.
 
 Run a single package or test:
 
@@ -50,7 +50,7 @@ BREEZY_INTEGRATION=1 BREEZY_TEST_DEVICE_IP=<ip> BREEZY_TEST_DEVICE_ID=<id> BREEZ
 
 These tests write to the device. Each one registers a `t.Cleanup` that restores the prior value, so re-runs leave state intact. **Never remove or weaken those cleanups** — see the project rule about not making unsanctioned writes to user hardware.
 
-The flake's `vendorHash` in `flake.nix` must be updated whenever `go.sum` changes (set `pkgs.lib.fakeHash`, build, copy the `got: sha256-...` value). The `uiCheck` flake check has two more pins, both in `flake.nix`: the `pnpmDeps` `hash` must be updated whenever `tests/ui/pnpm-lock.yaml` changes, and `@playwright/test` in `tests/ui/package.json` must be pinned (exact version, no caret) to the nixpkgs `playwright-driver` version, because Playwright refuses a browser build it wasn't released with; an eval-time assert in `uiCheck` fails with a clear message when they drift (regenerate the lockfile with `nix develop -c sh -c 'cd tests/ui && pnpm install --lockfile-only'`, set `hash = pkgs.lib.fakeHash`, build, and copy the `got:` hash).
+The flake's `vendorHash` in `flake.nix` must be updated whenever `go.sum` changes (set `pkgs.lib.fakeHash`, build, copy the `got: sha256-...` value). The `ui` flake check has two more pins, both in `flake.nix`: the `pnpmDeps` `hash` must be updated whenever `tests/ui/pnpm-lock.yaml` changes, and `@playwright/test` in `tests/ui/package.json` must be pinned (exact version, no caret) to the nixpkgs `playwright-driver` version, because Playwright refuses a browser build it wasn't released with; an eval-time assert in `uiCheckFor` fails with a clear message when they drift (regenerate the lockfile with `nix develop -c sh -c 'cd tests/ui && pnpm install --lockfile-only'`, set `hash = pkgs.lib.fakeHash`, build, and copy the `got:` hash).
 
 ## Architecture
 
