@@ -6,8 +6,6 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Build, test, lint
 
-Use `cycle` by default for all development rather than editing `main` directly (see [cycle usage](https://forgejo.wg/hughobrien/cycle/src/branch/main/EXAMPLES.md)); all local workflows run through `cycle` and `nix develop` / `nix build` / `nix run`.
-
 ```sh
 nix develop -c templ generate            # templ codegen (writes *_templ.go; required after .templ edits)
 nix build                                # build ./result/bin/{breezyd,breezy}
