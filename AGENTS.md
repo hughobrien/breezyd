@@ -1,12 +1,12 @@
 # AGENTS.md
 
+Forge rules (read first): @~/src/ci/FORGE.md
+
 This file provides guidance to coding agents when working with code in this repository.
 
 ## Build, test, lint
 
 Use `cycle` by default for all development rather than editing `main` directly (see [cycle usage](https://forgejo.wg/hughobrien/cycle/src/branch/main/EXAMPLES.md)); all local workflows run through `cycle` and `nix develop` / `nix build` / `nix run`.
-
-Tests: `cycle test-fast` while working, `cycle test-all` for everything (defined in `flake.nix`).
 
 ```sh
 nix develop -c templ generate            # templ codegen (writes *_templ.go; required after .templ edits)
@@ -20,7 +20,7 @@ nix develop -c go test -tags breezyd_test_admin ./cmd/breezyd/ -run TestAdmin
 
 On Linux, `CGO_ENABLED=1 CC=clang go test -race ./...` (and `-asan` / `-msan`) uses `pkgs.clang` from `nix develop`. On macOS (`aarch64-darwin`), `devShells.default` omits `pkgs.clang` so `CC=clang` uses Xcode's `/usr/bin/clang` (`-asan` and `-msan` are Linux-only in Go and run in CI).
 
-**What CI gates today.** The repo lives on a self-hosted Forgejo. `.forgejo/workflows/ci.yml` delegates to the shared `hughobrien/ci/.forgejo/workflows/ci.yml@main` workflow, which builds `checks.x86_64-linux.gate` on PRs to `main` and pushes to `main`. The gate (`ci.lib.repo` in `flake.nix`) builds every check below; `gofmt` and `vet` are also quick checks:
+**What CI gates today.** `.forgejo/workflows/ci.yml` delegates to the shared `hughobrien/ci/.forgejo/workflows/ci.yml@main` workflow on PRs to `main` and pushes to `main`. The gate (`ci.lib.repo` in `flake.nix`) builds every check below; `gofmt` and `vet` are also quick checks:
 
 - The shared lint (`ci-lint`): the repo audit, `tofu fmt`, `nixfmt`, `statix`, `deadnix`, `actionlint`, `rumdl`, `ruff` (`tools/`), and `biome` (`tests/ui/`).
 - Go: `gofmt` drift, `vet`, `test`, `race`, `asan`, `msan` (the last three `CGO_ENABLED=1 CC=clang`, Linux only), `test-admin` (`-tags breezyd_test_admin`), `golangci-lint`, and `templ-drift` (`templ generate` must not change the committed files).
@@ -214,4 +214,3 @@ No WiFi reconfig, no MQTT bridge, no Home Assistant component. The state cache i
 - Build metadata (`version`, `commit`, `date`) is injected via `-ldflags` into both binaries' `main` package. The Nix derivation sets `version` and `commit` and deliberately omits `-X main.date=…` for reproducibility.
 - `nix/module.nix` exposes a NixOS service with hardened systemd settings; inline `settings` end up in the world-readable Nix store, so production deployments must use `configFile` with sops-nix/agenix for real device passwords. The module has three opt-in integrations that mirror each other in shape: `services.breezyd.prometheus.{enable,jobName}` auto-registers a Prometheus scrape job when both services are enabled; `services.breezyd.nginx.{enable,virtualHost,basicAuthFile}` attaches a `proxy_pass` location to a named virtual host so the dashboard can be exposed on the LAN while the daemon stays loopback-bound; `services.breezyd.homekit.{enable,port,bridgeName,stateDir}` enables the HomeKit bridge and manages the state directory and optional firewall port.
 - **bigthink deploys:** follow the `bigthink-deploy` skill (`nixos-bigthink/.claude/skills/bigthink-deploy/SKILL.md`), updating only the `breezyd` flake input.
-- **Forge rules:** shared Forge (`cycle`, Nix, CI) conventions live in the global `forge` skill (`ci/.claude/skills/forge/SKILL.md`).
